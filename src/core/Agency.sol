@@ -118,7 +118,7 @@ contract Agency is IERC7527Agency, ReentrancyGuard {
         uint256 tokenId = abi.decode(data, (uint256));
 
         // Get position data from App
-        (uint256 positionAmount, , ) = IERC7527App(app).getPosition(tokenId);
+        (uint256 positionAmount,,) = IERC7527App(app).getPosition(tokenId);
 
         // Get current exchange rate from oracle
         uint256 exchangeRate = _getExchangeRate();
@@ -126,12 +126,7 @@ contract Agency is IERC7527Agency, ReentrancyGuard {
         // Calculate the output using UAMM formula
         uint256 poolBalance = getPoolBalance();
 
-        premium = UAMMMath.calculateOutput(
-            positionAmount,
-            exchangeRate,
-            poolBalance,
-            targetBalance
-        );
+        premium = UAMMMath.calculateOutput(positionAmount, exchangeRate, poolBalance, targetBalance);
 
         // Apply protocol fee
         fee = (premium * protocolFee) / 10000;
@@ -160,7 +155,7 @@ contract Agency is IERC7527Agency, ReentrancyGuard {
             require(msg.value >= totalRequired, "Insufficient ETH");
             // Refund excess
             if (msg.value > totalRequired) {
-                (bool success, ) = payable(msg.sender).call{value: msg.value - totalRequired}("");
+                (bool success,) = payable(msg.sender).call{value: msg.value - totalRequired}("");
                 require(success, "ETH refund failed");
             }
         } else {
@@ -188,18 +183,13 @@ contract Agency is IERC7527Agency, ReentrancyGuard {
         require(IERC721(app).ownerOf(tokenId) == msg.sender, "Not token owner");
 
         // Get position data
-        (uint256 positionAmount, , ) = IERC7527App(app).getPosition(tokenId);
+        (uint256 positionAmount,,) = IERC7527App(app).getPosition(tokenId);
 
         // Get oracle price and calculate premium
         uint256 exchangeRate = _getExchangeRate();
         uint256 poolBalance = getPoolBalance();
 
-        uint256 premium = UAMMMath.calculateOutput(
-            positionAmount,
-            exchangeRate,
-            poolBalance,
-            targetBalance
-        );
+        uint256 premium = UAMMMath.calculateOutput(positionAmount, exchangeRate, poolBalance, targetBalance);
 
         uint256 fee = (premium * protocolFee) / 10000;
         uint256 netPremium = premium - fee;
@@ -219,7 +209,7 @@ contract Agency is IERC7527Agency, ReentrancyGuard {
 
         // Transfer funds to user
         if (baseCurrency == address(0)) {
-            (bool success, ) = payable(to).call{value: netPremium}("");
+            (bool success,) = payable(to).call{value: netPremium}("");
             require(success, "ETH transfer failed");
         } else {
             IERC20(baseCurrency).safeTransfer(to, netPremium);
@@ -271,7 +261,7 @@ contract Agency is IERC7527Agency, ReentrancyGuard {
         accumulatedFees = 0;
 
         if (baseCurrency == address(0)) {
-            (bool success, ) = payable(feeRecipient).call{value: fees}("");
+            (bool success,) = payable(feeRecipient).call{value: fees}("");
             require(success, "ETH transfer failed");
         } else {
             IERC20(baseCurrency).safeTransfer(feeRecipient, fees);

@@ -51,13 +51,11 @@ contract MockChainlinkAggregator {
         updatedAt = block.timestamp;
     }
 
-    function latestRoundData() external view returns (
-        uint80 roundId,
-        int256 answer,
-        uint256 startedAt,
-        uint256 _updatedAt,
-        uint80 answeredInRound
-    ) {
+    function latestRoundData()
+        external
+        view
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 _updatedAt, uint80 answeredInRound)
+    {
         return (1, price, block.timestamp, updatedAt, 1);
     }
 
@@ -133,11 +131,10 @@ contract UAMMMathTest is Test {
         assertEq(netAmount, 997 * PRECISION, "Net should be 99.7% of amount");
     }
 
-    function testFuzz_calculateOutput_alwaysBounded(
-        uint256 amountIn,
-        uint256 poolBalance,
-        uint256 targetBalance
-    ) public pure {
+    function testFuzz_calculateOutput_alwaysBounded(uint256 amountIn, uint256 poolBalance, uint256 targetBalance)
+        public
+        pure
+    {
         // Bound inputs to reasonable ranges
         amountIn = bound(amountIn, 1, 1e30);
         poolBalance = bound(poolBalance, 1, 1e30);
@@ -169,7 +166,7 @@ contract ChainlinkOracleTest is Test {
     }
 
     function test_getPrice() public view {
-        (uint256 price, ) = oracle.getPrice(MOCK_TOKEN);
+        (uint256 price,) = oracle.getPrice(MOCK_TOKEN);
 
         // Should normalize to 18 decimals
         assertEq(price, 2000e18, "Price should be normalized to 18 decimals");
@@ -324,7 +321,7 @@ contract AgencyTest is Test {
         assertEq(app.ownerOf(tokenId), user, "User should own the token");
         assertEq(app.balanceOf(user), 1, "User should have 1 NFT");
 
-        (uint256 posAmount, , ) = app.getPosition(tokenId);
+        (uint256 posAmount,,) = app.getPosition(tokenId);
         assertEq(posAmount, amount, "Position should have correct amount");
     }
 
@@ -332,7 +329,7 @@ contract AgencyTest is Test {
         // First wrap
         uint256 amount = 10 ether;
         bytes memory data = abi.encode(amount);
-        (uint256 premium, ) = agency.getWrapOracle(data);
+        (uint256 premium,) = agency.getWrapOracle(data);
 
         vm.prank(user);
         bytes memory wrapData = abi.encode(amount, "");
@@ -360,7 +357,7 @@ contract AgencyTest is Test {
     function test_wrap_insufficientETH() public {
         uint256 amount = 10 ether;
         bytes memory data = abi.encode(amount);
-        (uint256 premium, ) = agency.getWrapOracle(data);
+        (uint256 premium,) = agency.getWrapOracle(data);
 
         vm.prank(user);
         bytes memory wrapData = abi.encode(amount, "");
@@ -428,10 +425,7 @@ contract AppTest is Test {
         string memory uri = app.tokenURI(tokenId);
         assertTrue(bytes(uri).length > 0, "Token URI should not be empty");
         // Should start with data:application/json;base64,
-        assertTrue(
-            _startsWith(uri, "data:application/json;base64,"),
-            "Should be a data URI"
-        );
+        assertTrue(_startsWith(uri, "data:application/json;base64,"), "Should be a data URI");
     }
 
     function _startsWith(string memory str, string memory prefix) internal pure returns (bool) {
@@ -501,7 +495,7 @@ contract IntegrationTest is Test {
         // User 1 wraps ETH
         uint256 wrapAmount = 10 ether;
         bytes memory data = abi.encode(wrapAmount);
-        (uint256 premium, ) = agency.getWrapOracle(data);
+        (uint256 premium,) = agency.getWrapOracle(data);
 
         vm.prank(user1);
         bytes memory wrapData = abi.encode(wrapAmount, "");
@@ -534,7 +528,7 @@ contract IntegrationTest is Test {
         for (uint256 i = 0; i < 3; i++) {
             uint256 amount = (i + 1) * 5 ether;
             bytes memory data = abi.encode(amount);
-            (uint256 premium, ) = agency.getWrapOracle(data);
+            (uint256 premium,) = agency.getWrapOracle(data);
 
             vm.prank(user1);
             bytes memory wrapData = abi.encode(amount, "");
@@ -555,7 +549,7 @@ contract IntegrationTest is Test {
         // User wraps at initial price
         uint256 wrapAmount = 10 ether;
         bytes memory data = abi.encode(wrapAmount);
-        (uint256 premium1, ) = agency.getWrapOracle(data);
+        (uint256 premium1,) = agency.getWrapOracle(data);
 
         vm.prank(user1);
         bytes memory wrapData = abi.encode(wrapAmount, "");
@@ -566,7 +560,7 @@ contract IntegrationTest is Test {
 
         // Get unwrap quote - should reflect price change in slippage calculation
         bytes memory unwrapData = abi.encode(tokenId);
-        (uint256 unwrapPremium, ) = agency.getUnwrapOracle(unwrapData);
+        (uint256 unwrapPremium,) = agency.getUnwrapOracle(unwrapData);
 
         // Unwrap and check
         uint256 balanceBefore = user1.balance;

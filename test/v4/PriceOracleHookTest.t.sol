@@ -132,13 +132,8 @@ contract HookDeployerTest is Test {
     }
 
     function test_findValidSalt() public view {
-        (bytes32 salt, address hookAddress) = deployer.findValidSalt(
-            poolManager,
-            oracle,
-            address(this),
-            bytes32(0),
-            100000
-        );
+        (bytes32 salt, address hookAddress) =
+            deployer.findValidSalt(poolManager, oracle, address(this), bytes32(0), 100000);
 
         // Check that the address has required flags
         uint160 flags = uint160(hookAddress) & Hooks.ALL_HOOK_MASK;
@@ -150,13 +145,8 @@ contract HookDeployerTest is Test {
 
     function test_deployHook() public {
         // First find a valid salt
-        (bytes32 salt, address expectedAddress) = deployer.findValidSalt(
-            poolManager,
-            oracle,
-            address(this),
-            bytes32(0),
-            100000
-        );
+        (bytes32 salt, address expectedAddress) =
+            deployer.findValidSalt(poolManager, oracle, address(this), bytes32(0), 100000);
 
         // Deploy the hook
         address hook = deployer.deployHook(salt, poolManager, oracle, address(this));
@@ -166,12 +156,7 @@ contract HookDeployerTest is Test {
     }
 
     function test_findSaltAndDeploy() public {
-        (address hook, bytes32 salt) = deployer.findSaltAndDeploy(
-            poolManager,
-            oracle,
-            address(this),
-            100000
-        );
+        (address hook, bytes32 salt) = deployer.findSaltAndDeploy(poolManager, oracle, address(this), 100000);
 
         assertTrue(hook != address(0), "Hook should be deployed");
         assertTrue(salt != bytes32(0) || hook != address(0), "Should have valid salt");
@@ -217,17 +202,12 @@ contract PriceOracleHookTest is Test {
         }
 
         // Set prices
-        oracle.setPrice(address(token0), 1e18);  // $1
-        oracle.setPrice(address(token1), 2e18);  // $2
+        oracle.setPrice(address(token0), 1e18); // $1
+        oracle.setPrice(address(token1), 2e18); // $2
 
         // Deploy hook via deployer
         deployer = new HookDeployer();
-        (address hookAddr, ) = deployer.findSaltAndDeploy(
-            poolManager,
-            oracle,
-            owner,
-            100000
-        );
+        (address hookAddr,) = deployer.findSaltAndDeploy(poolManager, oracle, owner, 100000);
         hook = PriceOracleHook(hookAddr);
     }
 
@@ -335,12 +315,7 @@ contract AgencyV4AdapterTest is Test {
 
         // Deploy hook via deployer
         deployer = new HookDeployer();
-        (address hookAddr, ) = deployer.findSaltAndDeploy(
-            poolManager,
-            oracle,
-            address(this),
-            100000
-        );
+        (address hookAddr,) = deployer.findSaltAndDeploy(poolManager, oracle, address(this), 100000);
         hook = PriceOracleHook(hookAddr);
 
         // Deploy adapter
@@ -500,10 +475,10 @@ contract V4IntegrationTest is Test {
             currency0,
             currency1,
             3000, // 0.3% fee
-            60,   // tick spacing
+            60, // tick spacing
             sqrtPriceX96,
             100e18, // target balance 0
-            200e18  // target balance 1
+            200e18 // target balance 1
         );
 
         // Verify deployment
@@ -522,13 +497,8 @@ contract V4IntegrationTest is Test {
         Currency currency1 = Currency.wrap(address(token1));
         uint160 sqrtPriceX96 = 79228162514264337593543950336;
 
-        (PoolId poolId, address hook) = factory.createPoolWithDefaults(
-            currency0,
-            currency1,
-            sqrtPriceX96,
-            100e18,
-            200e18
-        );
+        (PoolId poolId, address hook) =
+            factory.createPoolWithDefaults(currency0, currency1, sqrtPriceX96, 100e18, 200e18);
 
         assertTrue(hook != address(0), "Hook should be deployed");
         assertTrue(PoolId.unwrap(poolId) != bytes32(0), "Pool ID should be valid");
@@ -546,13 +516,7 @@ contract V4IntegrationTest is Test {
 
         assertEq(factory.getPoolCount(), 0, "Initial pool count should be 0");
 
-        factory.createPoolWithDefaults(
-            currency0,
-            currency1,
-            sqrtPriceX96,
-            100e18,
-            200e18
-        );
+        factory.createPoolWithDefaults(currency0, currency1, sqrtPriceX96, 100e18, 200e18);
 
         assertEq(factory.getPoolCount(), 1, "Pool count should be 1 after creation");
     }
@@ -564,14 +528,6 @@ contract V4IntegrationTest is Test {
         uint160 sqrtPriceX96 = 79228162514264337593543950336;
 
         vm.expectRevert(V4PoolFactory.InvalidCurrencies.selector);
-        factory.createPool(
-            currency0,
-            currency1,
-            3000,
-            60,
-            sqrtPriceX96,
-            100e18,
-            200e18
-        );
+        factory.createPool(currency0, currency1, 3000, 60, sqrtPriceX96, 100e18, 200e18);
     }
 }

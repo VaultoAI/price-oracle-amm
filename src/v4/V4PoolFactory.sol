@@ -90,11 +90,7 @@ contract V4PoolFactory {
         _;
     }
 
-    constructor(
-        IPoolManager _poolManager,
-        HookDeployer _hookDeployer,
-        IPriceOracle _priceOracle
-    ) {
+    constructor(IPoolManager _poolManager, HookDeployer _hookDeployer, IPriceOracle _priceOracle) {
         poolManager = _poolManager;
         hookDeployer = _hookDeployer;
         priceOracle = _priceOracle;
@@ -135,22 +131,13 @@ contract V4PoolFactory {
         if (currency0 >= currency1) revert InvalidCurrencies();
 
         // Deploy hook with correct address prefix, with this factory as owner
-        (hook, ) = hookDeployer.findSaltAndDeploy(
-            poolManager,
-            priceOracle,
-            address(this),
-            MAX_SALT_ITERATIONS
-        );
+        (hook,) = hookDeployer.findSaltAndDeploy(poolManager, priceOracle, address(this), MAX_SALT_ITERATIONS);
 
         if (hook == address(0)) revert HookDeploymentFailed();
 
         // Create pool key
         PoolKey memory key = PoolKey({
-            currency0: currency0,
-            currency1: currency1,
-            fee: fee,
-            tickSpacing: tickSpacing,
-            hooks: IHooks(hook)
+            currency0: currency0, currency1: currency1, fee: fee, tickSpacing: tickSpacing, hooks: IHooks(hook)
         });
 
         poolId = key.toId();
@@ -198,13 +185,7 @@ contract V4PoolFactory {
         uint256 targetBalance1
     ) external returns (PoolId poolId, address hook) {
         return this.createPool(
-            currency0,
-            currency1,
-            DEFAULT_FEE,
-            DEFAULT_TICK_SPACING,
-            sqrtPriceX96,
-            targetBalance0,
-            targetBalance1
+            currency0, currency1, DEFAULT_FEE, DEFAULT_TICK_SPACING, sqrtPriceX96, targetBalance0, targetBalance1
         );
     }
 
@@ -216,11 +197,10 @@ contract V4PoolFactory {
      * @return poolId The created pool ID
      * @return hook The deployed hook address
      */
-    function createPoolForAgency(
-        address agency,
-        Currency counterCurrency,
-        uint160 sqrtPriceX96
-    ) external returns (PoolId poolId, address hook) {
+    function createPoolForAgency(address agency, Currency counterCurrency, uint160 sqrtPriceX96)
+        external
+        returns (PoolId poolId, address hook)
+    {
         require(address(adapter) != address(0), "Adapter not set");
 
         // Get Agency's base currency
@@ -246,13 +226,7 @@ contract V4PoolFactory {
         uint256 targetBalance1 = currency1 == agencyCurrency ? targetBalance : 0;
 
         (poolId, hook) = this.createPool(
-            currency0,
-            currency1,
-            DEFAULT_FEE,
-            DEFAULT_TICK_SPACING,
-            sqrtPriceX96,
-            targetBalance0,
-            targetBalance1
+            currency0, currency1, DEFAULT_FEE, DEFAULT_TICK_SPACING, sqrtPriceX96, targetBalance0, targetBalance1
         );
 
         // Link Agency to the pool
@@ -305,18 +279,14 @@ contract V4PoolFactory {
 
     function _getAgencyBaseCurrency(address agency) internal view returns (address) {
         // Interface call to get base currency
-        (bool success, bytes memory data) = agency.staticcall(
-            abi.encodeWithSignature("getBaseCurrency()")
-        );
+        (bool success, bytes memory data) = agency.staticcall(abi.encodeWithSignature("getBaseCurrency()"));
         require(success, "Failed to get base currency");
         return abi.decode(data, (address));
     }
 
     function _getAgencyTargetBalance(address agency) internal view returns (uint256) {
         // Interface call to get target balance
-        (bool success, bytes memory data) = agency.staticcall(
-            abi.encodeWithSignature("getTargetBalance()")
-        );
+        (bool success, bytes memory data) = agency.staticcall(abi.encodeWithSignature("getTargetBalance()"));
         require(success, "Failed to get target balance");
         return abi.decode(data, (uint256));
     }

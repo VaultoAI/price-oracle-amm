@@ -38,11 +38,7 @@ contract ChainlinkOracle is IPriceOracle, Ownable {
      * @param _maxPriceAge Maximum acceptable price age
      * @param initialOwner Owner address
      */
-    constructor(
-        address _baseCurrency,
-        uint256 _maxPriceAge,
-        address initialOwner
-    ) Ownable(initialOwner) {
+    constructor(address _baseCurrency, uint256 _maxPriceAge, address initialOwner) Ownable(initialOwner) {
         baseCurrency = _baseCurrency;
         maxPriceAge = _maxPriceAge;
     }
@@ -62,10 +58,7 @@ contract ChainlinkOracle is IPriceOracle, Ownable {
      * @param tokens Array of token addresses
      * @param _aggregators Array of aggregator addresses
      */
-    function setAggregators(
-        address[] calldata tokens,
-        address[] calldata _aggregators
-    ) external onlyOwner {
+    function setAggregators(address[] calldata tokens, address[] calldata _aggregators) external onlyOwner {
         require(tokens.length == _aggregators.length, "Length mismatch");
         for (uint256 i = 0; i < tokens.length; i++) {
             aggregators[tokens[i]] = IChainlinkAggregator(_aggregators[i]);
@@ -89,13 +82,7 @@ contract ChainlinkOracle is IPriceOracle, Ownable {
         IChainlinkAggregator aggregator = aggregators[token];
         if (address(aggregator) == address(0)) revert UnsupportedToken(token);
 
-        (
-            uint80 roundId,
-            int256 answer,
-            ,
-            uint256 _updatedAt,
-            uint80 answeredInRound
-        ) = aggregator.latestRoundData();
+        (uint80 roundId, int256 answer,, uint256 _updatedAt, uint80 answeredInRound) = aggregator.latestRoundData();
 
         // Validate the price data
         if (answer <= 0) revert InvalidPrice(token);
@@ -117,10 +104,7 @@ contract ChainlinkOracle is IPriceOracle, Ownable {
     /**
      * @inheritdoc IPriceOracle
      */
-    function getPriceWithStalenessCheck(
-        address token,
-        uint256 maxAge
-    ) external view override returns (uint256 price) {
+    function getPriceWithStalenessCheck(address token, uint256 maxAge) external view override returns (uint256 price) {
         uint256 updatedAt;
         (price, updatedAt) = getPrice(token);
 
@@ -132,12 +116,9 @@ contract ChainlinkOracle is IPriceOracle, Ownable {
     /**
      * @inheritdoc IPriceOracle
      */
-    function getExchangeRate(
-        address tokenIn,
-        address tokenOut
-    ) external view override returns (uint256 rate) {
-        (uint256 priceIn, ) = getPrice(tokenIn);
-        (uint256 priceOut, ) = getPrice(tokenOut);
+    function getExchangeRate(address tokenIn, address tokenOut) external view override returns (uint256 rate) {
+        (uint256 priceIn,) = getPrice(tokenIn);
+        (uint256 priceOut,) = getPrice(tokenOut);
 
         if (priceOut == 0) revert InvalidPrice(tokenOut);
 

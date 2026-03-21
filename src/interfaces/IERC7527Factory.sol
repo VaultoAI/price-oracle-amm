@@ -29,12 +29,12 @@ interface IERC7527Factory {
      * @notice Pool configuration parameters
      */
     struct PoolParams {
-        address baseCurrency;      // ERC-20 token or address(0) for ETH
-        address priceOracle;       // Price oracle contract
-        uint256 targetBalance;     // Initial target balance (TB)
-        uint256 protocolFee;       // Protocol fee in basis points (e.g., 30 = 0.3%)
-        string name;               // NFT collection name
-        string symbol;             // NFT collection symbol
+        address baseCurrency; // ERC-20 token or address(0) for ETH
+        address priceOracle; // Price oracle contract
+        uint256 targetBalance; // Initial target balance (TB)
+        uint256 protocolFee; // Protocol fee in basis points (e.g., 30 = 0.3%)
+        string name; // NFT collection name
+        string symbol; // NFT collection symbol
     }
 
     /**

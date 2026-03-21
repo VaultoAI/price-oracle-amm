@@ -23,9 +23,7 @@ contract HookDeployer {
     /// @notice The required hook flags for PriceOracleHook
     /// @dev BEFORE_SWAP (1<<7) | AFTER_SWAP (1<<6) | BEFORE_SWAP_RETURNS_DELTA (1<<3)
     uint160 public constant REQUIRED_FLAGS =
-        Hooks.BEFORE_SWAP_FLAG |
-        Hooks.AFTER_SWAP_FLAG |
-        Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG;
+        Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG;
 
     /// @notice Mask for checking the lowest 14 bits (all hook flags)
     uint160 public constant FLAG_MASK = Hooks.ALL_HOOK_MASK;
@@ -47,21 +45,13 @@ contract HookDeployer {
      * @param hookOwner The owner address for the deployed hook
      * @return The computed address
      */
-    function computeAddress(
-        bytes32 salt,
-        IPoolManager poolManager,
-        IPriceOracle priceOracle,
-        address hookOwner
-    ) public view returns (address) {
+    function computeAddress(bytes32 salt, IPoolManager poolManager, IPriceOracle priceOracle, address hookOwner)
+        public
+        view
+        returns (address)
+    {
         bytes memory bytecode = _getCreationBytecode(poolManager, priceOracle, hookOwner);
-        bytes32 hash = keccak256(
-            abi.encodePacked(
-                bytes1(0xff),
-                address(this),
-                salt,
-                keccak256(bytecode)
-            )
-        );
+        bytes32 hash = keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, keccak256(bytecode)));
         return address(uint160(uint256(hash)));
     }
 
@@ -89,14 +79,7 @@ contract HookDeployer {
 
         for (uint256 i = 0; i < maxIterations; i++) {
             salt = bytes32(startValue + i);
-            bytes32 hash = keccak256(
-                abi.encodePacked(
-                    bytes1(0xff),
-                    address(this),
-                    salt,
-                    bytecodeHash
-                )
-            );
+            bytes32 hash = keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, bytecodeHash));
             hookAddress = address(uint160(uint256(hash)));
 
             // Check if the address has the required flags
@@ -116,12 +99,10 @@ contract HookDeployer {
      * @param hookOwner The owner address for the deployed hook
      * @return hook The deployed hook address
      */
-    function deployHook(
-        bytes32 salt,
-        IPoolManager poolManager,
-        IPriceOracle priceOracle,
-        address hookOwner
-    ) external returns (address hook) {
+    function deployHook(bytes32 salt, IPoolManager poolManager, IPriceOracle priceOracle, address hookOwner)
+        external
+        returns (address hook)
+    {
         // Verify the salt produces a valid address
         address computed = computeAddress(salt, poolManager, priceOracle, hookOwner);
         if (!_hasRequiredFlags(computed)) {
@@ -158,19 +139,23 @@ contract HookDeployer {
         // If AFTER_ADD_LIQUIDITY_RETURNS_DELTA (bit 1) is set, AFTER_ADD_LIQUIDITY (bit 10) must be set
         uint160 AFTER_ADD_LIQUIDITY_FLAG = 1 << 10;
         uint160 AFTER_ADD_LIQUIDITY_RETURNS_DELTA = 1 << 1;
-        if ((addressFlags & AFTER_ADD_LIQUIDITY_RETURNS_DELTA) != 0 &&
-            (addressFlags & AFTER_ADD_LIQUIDITY_FLAG) == 0) return false;
+        if ((addressFlags & AFTER_ADD_LIQUIDITY_RETURNS_DELTA) != 0 && (addressFlags & AFTER_ADD_LIQUIDITY_FLAG) == 0) {
+            return false;
+        }
 
         // If AFTER_SWAP_RETURNS_DELTA (bit 2) is set, AFTER_SWAP (bit 6) must be set
         uint160 AFTER_SWAP_RETURNS_DELTA = 1 << 2;
-        if ((addressFlags & AFTER_SWAP_RETURNS_DELTA) != 0 &&
-            (addressFlags & Hooks.AFTER_SWAP_FLAG) == 0) return false;
+        if ((addressFlags & AFTER_SWAP_RETURNS_DELTA) != 0 && (addressFlags & Hooks.AFTER_SWAP_FLAG) == 0) {
+            return false;
+        }
 
         // If AFTER_REMOVE_LIQUIDITY_RETURNS_DELTA (bit 0) is set, AFTER_REMOVE_LIQUIDITY (bit 8) must be set
         uint160 AFTER_REMOVE_LIQUIDITY_FLAG = 1 << 8;
         uint160 AFTER_REMOVE_LIQUIDITY_RETURNS_DELTA = 1 << 0;
-        if ((addressFlags & AFTER_REMOVE_LIQUIDITY_RETURNS_DELTA) != 0 &&
-            (addressFlags & AFTER_REMOVE_LIQUIDITY_FLAG) == 0) return false;
+        if (
+            (addressFlags & AFTER_REMOVE_LIQUIDITY_RETURNS_DELTA) != 0
+                && (addressFlags & AFTER_REMOVE_LIQUIDITY_FLAG) == 0
+        ) return false;
 
         return true;
     }
@@ -182,15 +167,12 @@ contract HookDeployer {
      * @param hookOwner The owner address for the deployed hook
      * @return The creation bytecode with constructor args
      */
-    function _getCreationBytecode(
-        IPoolManager poolManager,
-        IPriceOracle priceOracle,
-        address hookOwner
-    ) internal pure returns (bytes memory) {
-        return abi.encodePacked(
-            type(PriceOracleHook).creationCode,
-            abi.encode(poolManager, priceOracle, hookOwner)
-        );
+    function _getCreationBytecode(IPoolManager poolManager, IPriceOracle priceOracle, address hookOwner)
+        internal
+        pure
+        returns (bytes memory)
+    {
+        return abi.encodePacked(type(PriceOracleHook).creationCode, abi.encode(poolManager, priceOracle, hookOwner));
     }
 
     /**
@@ -208,7 +190,7 @@ contract HookDeployer {
         address hookOwner,
         uint256 maxIterations
     ) external returns (address hook, bytes32 salt) {
-        (salt, ) = findValidSalt(poolManager, priceOracle, hookOwner, bytes32(0), maxIterations);
+        (salt,) = findValidSalt(poolManager, priceOracle, hookOwner, bytes32(0), maxIterations);
         hook = this.deployHook(salt, poolManager, priceOracle, hookOwner);
     }
 }

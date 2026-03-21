@@ -127,12 +127,13 @@ contract UniswapRouter is IUniswapInterop, ReentrancyGuard {
     /**
      * @inheritdoc IUniswapInterop
      */
-    function swapExactETHForTokens(
-        uint256 amountOutMin,
-        address[] calldata path,
-        address to,
-        uint256 deadline
-    ) external payable override nonReentrant returns (uint256[] memory amounts) {
+    function swapExactETHForTokens(uint256 amountOutMin, address[] calldata path, address to, uint256 deadline)
+        external
+        payable
+        override
+        nonReentrant
+        returns (uint256[] memory amounts)
+    {
         if (block.timestamp > deadline) revert DeadlineExpired();
         if (path.length < 2 || path[0] != WETH) revert InvalidPath();
 
@@ -172,7 +173,7 @@ contract UniswapRouter is IUniswapInterop, ReentrancyGuard {
 
         // Unwrap WETH and send ETH
         IWETH(WETH).withdraw(amounts[amounts.length - 1]);
-        (bool success, ) = payable(to).call{value: amounts[amounts.length - 1]}("");
+        (bool success,) = payable(to).call{value: amounts[amounts.length - 1]}("");
         require(success, "ETH transfer failed");
 
         emit Swap(msg.sender, path[0], path[path.length - 1], amountIn, amounts[amounts.length - 1], to);
@@ -181,10 +182,12 @@ contract UniswapRouter is IUniswapInterop, ReentrancyGuard {
     /**
      * @inheritdoc IUniswapInterop
      */
-    function getAmountsOut(
-        uint256 amountIn,
-        address[] calldata path
-    ) public view override returns (uint256[] memory amounts) {
+    function getAmountsOut(uint256 amountIn, address[] calldata path)
+        public
+        view
+        override
+        returns (uint256[] memory amounts)
+    {
         if (path.length < 2) revert InvalidPath();
 
         amounts = new uint256[](path.length);
@@ -204,10 +207,12 @@ contract UniswapRouter is IUniswapInterop, ReentrancyGuard {
     /**
      * @inheritdoc IUniswapInterop
      */
-    function getAmountsIn(
-        uint256 amountOut,
-        address[] calldata path
-    ) public view override returns (uint256[] memory amounts) {
+    function getAmountsIn(uint256 amountOut, address[] calldata path)
+        public
+        view
+        override
+        returns (uint256[] memory amounts)
+    {
         if (path.length < 2) revert InvalidPath();
 
         amounts = new uint256[](path.length);
@@ -227,11 +232,7 @@ contract UniswapRouter is IUniswapInterop, ReentrancyGuard {
     /**
      * @notice Execute swaps along a path
      */
-    function _executeSwaps(
-        address[] calldata path,
-        uint256[] memory amounts,
-        address to
-    ) internal {
+    function _executeSwaps(address[] calldata path, uint256[] memory amounts, address to) internal {
         for (uint256 i = 0; i < path.length - 1; i++) {
             address agency = _getPool(path[i], path[i + 1]);
             address recipient = i == path.length - 2 ? to : address(this);

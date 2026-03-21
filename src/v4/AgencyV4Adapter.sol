@@ -65,10 +65,7 @@ contract AgencyV4Adapter {
      * @param key The V4 pool key
      * @dev The Agency's base currency must match one of the pool's currencies
      */
-    function linkAgency(
-        address agency,
-        PoolKey calldata key
-    ) external onlyOwner {
+    function linkAgency(address agency, PoolKey calldata key) external onlyOwner {
         PoolId poolId = key.toId();
 
         // Check not already linked
@@ -118,10 +115,7 @@ contract AgencyV4Adapter {
      * @param key The V4 pool key
      * @dev Call this after Agency state changes (wrap/unwrap operations)
      */
-    function syncState(
-        address agency,
-        PoolKey calldata key
-    ) external {
+    function syncState(address agency, PoolKey calldata key) external {
         PoolId poolId = key.toId();
         if (poolToAgency[poolId] != agency) {
             revert AgencyNotLinked();
@@ -133,10 +127,7 @@ contract AgencyV4Adapter {
     /**
      * @notice Internal function to sync Agency state to hook
      */
-    function _syncState(
-        address agency,
-        PoolKey calldata key
-    ) internal {
+    function _syncState(address agency, PoolKey calldata key) internal {
         PoolId poolId = key.toId();
 
         // Get Agency state
@@ -151,7 +142,7 @@ contract AgencyV4Adapter {
         if (Currency.unwrap(key.currency0) == baseCurrency) {
             // Agency base currency is currency0
             targetBalance0 = targetBalance;
-            targetBalance1 = poolBalance;  // Use pool balance for the other currency
+            targetBalance1 = poolBalance; // Use pool balance for the other currency
         } else {
             // Agency base currency is currency1
             targetBalance0 = poolBalance;

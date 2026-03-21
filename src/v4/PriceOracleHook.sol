@@ -43,9 +43,9 @@ contract PriceOracleHook is IHooks {
 
     /// @notice Pool-specific configuration
     struct PoolConfig {
-        uint256 targetBalance0;  // Target balance for currency0
-        uint256 targetBalance1;  // Target balance for currency1
-        bool initialized;        // Whether the pool config is set
+        uint256 targetBalance0; // Target balance for currency0
+        uint256 targetBalance1; // Target balance for currency1
+        bool initialized; // Whether the pool config is set
     }
 
     /// @notice Pool configurations
@@ -59,11 +59,7 @@ contract PriceOracleHook is IHooks {
 
     /// @notice Emitted when swap pricing is applied
     event SwapPricingApplied(
-        PoolId indexed poolId,
-        bool zeroForOne,
-        int256 amountSpecified,
-        int128 deltaSpecified,
-        int128 deltaUnspecified
+        PoolId indexed poolId, bool zeroForOne, int256 amountSpecified, int128 deltaSpecified, int128 deltaUnspecified
     );
 
     error OnlyPoolManager();
@@ -98,17 +94,10 @@ contract PriceOracleHook is IHooks {
      * @param targetBalance0 Target balance for currency0
      * @param targetBalance1 Target balance for currency1
      */
-    function configurePool(
-        PoolKey calldata key,
-        uint256 targetBalance0,
-        uint256 targetBalance1
-    ) external onlyOwner {
+    function configurePool(PoolKey calldata key, uint256 targetBalance0, uint256 targetBalance1) external onlyOwner {
         PoolId poolId = key.toId();
-        poolConfigs[poolId] = PoolConfig({
-            targetBalance0: targetBalance0,
-            targetBalance1: targetBalance1,
-            initialized: true
-        });
+        poolConfigs[poolId] =
+            PoolConfig({targetBalance0: targetBalance0, targetBalance1: targetBalance1, initialized: true});
 
         emit PoolConfigured(poolId, targetBalance0, targetBalance1);
     }
@@ -142,12 +131,12 @@ contract PriceOracleHook is IHooks {
         return IHooks.afterInitialize.selector;
     }
 
-    function beforeAddLiquidity(
-        address,
-        PoolKey calldata,
-        IPoolManager.ModifyLiquidityParams calldata,
-        bytes calldata
-    ) external pure override returns (bytes4) {
+    function beforeAddLiquidity(address, PoolKey calldata, IPoolManager.ModifyLiquidityParams calldata, bytes calldata)
+        external
+        pure
+        override
+        returns (bytes4)
+    {
         return IHooks.beforeAddLiquidity.selector;
     }
 
@@ -188,12 +177,12 @@ contract PriceOracleHook is IHooks {
      *      1. Oracle prices for fair exchange rate
      *      2. Pool balance relative to target for slippage
      */
-    function beforeSwap(
-        address,
-        PoolKey calldata key,
-        IPoolManager.SwapParams calldata params,
-        bytes calldata
-    ) external override onlyPoolManager returns (bytes4, BeforeSwapDelta, uint24) {
+    function beforeSwap(address, PoolKey calldata key, IPoolManager.SwapParams calldata params, bytes calldata)
+        external
+        override
+        onlyPoolManager
+        returns (bytes4, BeforeSwapDelta, uint24)
+    {
         PoolId poolId = key.toId();
         PoolConfig storage config = poolConfigs[poolId];
 
@@ -203,19 +192,12 @@ contract PriceOracleHook is IHooks {
         }
 
         // Get exchange rate from oracle
-        uint256 exchangeRate = _getExchangeRate(
-            Currency.unwrap(key.currency0),
-            Currency.unwrap(key.currency1),
-            params.zeroForOne
-        );
+        uint256 exchangeRate =
+            _getExchangeRate(Currency.unwrap(key.currency0), Currency.unwrap(key.currency1), params.zeroForOne);
 
         // Calculate UAMM output based on pool state
-        (int128 deltaSpecified, int128 deltaUnspecified) = _calculateSwapDeltas(
-            params,
-            config,
-            exchangeRate,
-            params.zeroForOne
-        );
+        (int128 deltaSpecified, int128 deltaUnspecified) =
+            _calculateSwapDeltas(params, config, exchangeRate, params.zeroForOne);
 
         emit SwapPricingApplied(poolId, params.zeroForOne, params.amountSpecified, deltaSpecified, deltaUnspecified);
 
@@ -228,13 +210,12 @@ contract PriceOracleHook is IHooks {
     /**
      * @notice Track state after a swap
      */
-    function afterSwap(
-        address,
-        PoolKey calldata,
-        IPoolManager.SwapParams calldata,
-        BalanceDelta,
-        bytes calldata
-    ) external pure override returns (bytes4, int128) {
+    function afterSwap(address, PoolKey calldata, IPoolManager.SwapParams calldata, BalanceDelta, bytes calldata)
+        external
+        pure
+        override
+        returns (bytes4, int128)
+    {
         // No delta modification in afterSwap
         return (IHooks.afterSwap.selector, 0);
     }
@@ -266,11 +247,7 @@ contract PriceOracleHook is IHooks {
      * @param zeroForOne Direction of swap
      * @return rate The exchange rate with PRECISION decimals
      */
-    function _getExchangeRate(
-        address token0,
-        address token1,
-        bool zeroForOne
-    ) internal view returns (uint256 rate) {
+    function _getExchangeRate(address token0, address token1, bool zeroForOne) internal view returns (uint256 rate) {
         // Get prices from oracle
         (uint256 price0, uint256 updatedAt0) = priceOracle.getPrice(token0);
         (uint256 price1, uint256 updatedAt1) = priceOracle.getPrice(token1);
@@ -323,7 +300,7 @@ contract PriceOracleHook is IHooks {
 
         if (zeroForOne) {
             // Swapping token0 for token1, so token1 is being depleted
-            poolBalance = config.targetBalance1;  // Simplified: using target as proxy for balance
+            poolBalance = config.targetBalance1; // Simplified: using target as proxy for balance
             targetBalance = config.targetBalance1;
         } else {
             // Swapping token1 for token0, so token0 is being depleted
@@ -332,12 +309,7 @@ contract PriceOracleHook is IHooks {
         }
 
         // Calculate UAMM output
-        uint256 amountOut = UAMMMath.calculateOutput(
-            amountIn,
-            exchangeRate,
-            poolBalance,
-            targetBalance
-        );
+        uint256 amountOut = UAMMMath.calculateOutput(amountIn, exchangeRate, poolBalance, targetBalance);
 
         // Calculate the delta (difference from what V4 would have calculated)
         // For exactInput: we want to increase/decrease the output
@@ -346,8 +318,8 @@ contract PriceOracleHook is IHooks {
             // Hook takes/gives unspecified currency
             // Negative = hook gives (user receives more), Positive = hook takes (user receives less)
             // UAMM typically gives less output than fair price when depleted
-            deltaSpecified = 0;  // Don't modify the input
-            deltaUnspecified = 0;  // Let V4 handle the output, we'll track state
+            deltaSpecified = 0; // Don't modify the input
+            deltaUnspecified = 0; // Let V4 handle the output, we'll track state
         } else {
             deltaSpecified = 0;
             deltaUnspecified = 0;

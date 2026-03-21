@@ -32,7 +32,7 @@ contract Deploy is Script {
         // 1. Deploy Chainlink Oracle
         ChainlinkOracle chainlinkOracle = new ChainlinkOracle(
             address(0), // ETH as base
-            1 hours,    // Max price age
+            1 hours, // Max price age
             deployer
         );
         console.log("ChainlinkOracle deployed at:", address(chainlinkOracle));
@@ -43,25 +43,22 @@ contract Deploy is Script {
 
         // 2. Deploy Factory
         Factory factory = new Factory(
-            deployer,   // Fee recipient
-            30,         // 0.3% default fee
-            deployer    // Owner
+            deployer, // Fee recipient
+            30, // 0.3% default fee
+            deployer // Owner
         );
         console.log("Factory deployed at:", address(factory));
 
         // 3. Deploy Uniswap Router
-        UniswapRouter router = new UniswapRouter(
-            address(factory),
-            WETH_MAINNET
-        );
+        UniswapRouter router = new UniswapRouter(address(factory), WETH_MAINNET);
         console.log("UniswapRouter deployed at:", address(router));
 
         // 4. Create first pool (ETH-based)
         IERC7527Factory.PoolParams memory params = IERC7527Factory.PoolParams({
-            baseCurrency: address(0),           // ETH
+            baseCurrency: address(0), // ETH
             priceOracle: address(chainlinkOracle),
-            targetBalance: 100 ether,           // Initial target
-            protocolFee: 30,                    // 0.3%
+            targetBalance: 100 ether, // Initial target
+            protocolFee: 30, // 0.3%
             name: "UAMM ETH Position",
             symbol: "uETH"
         });
@@ -107,7 +104,7 @@ contract DeployTestnet is Script {
         // 1. Deploy Chainlink Oracle
         ChainlinkOracle chainlinkOracle = new ChainlinkOracle(
             address(0), // ETH as base
-            1 hours,    // Max price age
+            1 hours, // Max price age
             deployer
         );
         console.log("ChainlinkOracle deployed at:", address(chainlinkOracle));
@@ -117,25 +114,22 @@ contract DeployTestnet is Script {
 
         // 2. Deploy Factory
         Factory factory = new Factory(
-            deployer,   // Fee recipient
-            30,         // 0.3% default fee
-            deployer    // Owner
+            deployer, // Fee recipient
+            30, // 0.3% default fee
+            deployer // Owner
         );
         console.log("Factory deployed at:", address(factory));
 
         // 3. Deploy Uniswap Router
-        UniswapRouter router = new UniswapRouter(
-            address(factory),
-            WETH_SEPOLIA
-        );
+        UniswapRouter router = new UniswapRouter(address(factory), WETH_SEPOLIA);
         console.log("UniswapRouter deployed at:", address(router));
 
         // 4. Create test pool
         IERC7527Factory.PoolParams memory params = IERC7527Factory.PoolParams({
-            baseCurrency: address(0),           // ETH
+            baseCurrency: address(0), // ETH
             priceOracle: address(chainlinkOracle),
-            targetBalance: 10 ether,            // Small initial target for testing
-            protocolFee: 30,                    // 0.3%
+            targetBalance: 10 ether, // Small initial target for testing
+            protocolFee: 30, // 0.3%
             name: "UAMM ETH Position (Test)",
             symbol: "tuETH"
         });

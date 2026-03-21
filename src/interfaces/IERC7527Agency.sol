@@ -16,12 +16,7 @@ interface IERC7527Agency {
      * @param premium Amount of base currency paid
      * @param fee Protocol fee charged
      */
-    event Wrap(
-        address indexed to,
-        uint256 indexed tokenId,
-        uint256 premium,
-        uint256 fee
-    );
+    event Wrap(address indexed to, uint256 indexed tokenId, uint256 premium, uint256 fee);
 
     /**
      * @notice Emitted when tokens are unwrapped (burned)
@@ -30,12 +25,7 @@ interface IERC7527Agency {
      * @param premium Amount of base currency returned
      * @param fee Protocol fee charged
      */
-    event Unwrap(
-        address indexed to,
-        uint256 indexed tokenId,
-        uint256 premium,
-        uint256 fee
-    );
+    event Unwrap(address indexed to, uint256 indexed tokenId, uint256 premium, uint256 fee);
 
     /**
      * @notice Get the wrap (buy/mint) oracle price

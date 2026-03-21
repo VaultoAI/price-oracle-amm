@@ -16,21 +16,14 @@ interface IERC7527App is IERC721 {
      * @param tokenId The minted token ID
      * @param amount The amount of base currency represented
      */
-    event PositionMinted(
-        address indexed to,
-        uint256 indexed tokenId,
-        uint256 amount
-    );
+    event PositionMinted(address indexed to, uint256 indexed tokenId, uint256 amount);
 
     /**
      * @notice Emitted when a position is burned
      * @param tokenId The burned token ID
      * @param amount The amount of base currency that was represented
      */
-    event PositionBurned(
-        uint256 indexed tokenId,
-        uint256 amount
-    );
+    event PositionBurned(uint256 indexed tokenId, uint256 amount);
 
     /**
      * @notice Mint a new position NFT (only callable by Agency)
@@ -60,10 +53,8 @@ interface IERC7527App is IERC721 {
      * @return mintPrice The price at which this position was minted
      * @return mintTimestamp When this position was created
      */
-    function getPosition(uint256 tokenId) external view returns (
-        uint256 amount,
-        uint256 mintPrice,
-        uint256 mintTimestamp
-    );
-
+    function getPosition(uint256 tokenId)
+        external
+        view
+        returns (uint256 amount, uint256 mintPrice, uint256 mintTimestamp);
 }

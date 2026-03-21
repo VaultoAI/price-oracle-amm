@@ -41,12 +41,11 @@ library UAMMMath {
      *      Case 3: If TB >= R_τOut (pool below target for entire trade)
      *              USX = R_τOut / (X_τOut + ρ*dτIn)
      */
-    function calculateOutput(
-        uint256 amountIn,
-        uint256 exchangeRate,
-        uint256 poolBalance,
-        uint256 targetBalance
-    ) internal pure returns (uint256 amountOut) {
+    function calculateOutput(uint256 amountIn, uint256 exchangeRate, uint256 poolBalance, uint256 targetBalance)
+        internal
+        pure
+        returns (uint256 amountOut)
+    {
         if (amountIn == 0) return 0;
         if (poolBalance == 0) return 0;
 
@@ -95,20 +94,18 @@ library UAMMMath {
      *      where X_τOut is the virtual constant product term
      *      X_τOut = R_τOut * k, where k ensures smooth curve behavior
      */
-    function _calculateSlippedOutput(
-        uint256 amountIn,
-        uint256 exchangeRate,
-        uint256 poolBalance,
-        uint256 targetBalance
-    ) internal pure returns (uint256) {
+    function _calculateSlippedOutput(uint256 amountIn, uint256 exchangeRate, uint256 poolBalance, uint256 targetBalance)
+        internal
+        pure
+        returns (uint256)
+    {
         if (amountIn == 0 || poolBalance == 0) return 0;
 
         // Calculate virtual constant X_τOut based on how far below target we are
         // When pool is at target: X_τOut = targetBalance (standard AMM behavior)
         // As pool depletes: X_τOut increases (more slippage)
-        uint256 depletionRatio = targetBalance > 0
-            ? (targetBalance * PRECISION) / (poolBalance > 0 ? poolBalance : 1)
-            : PRECISION;
+        uint256 depletionRatio =
+            targetBalance > 0 ? (targetBalance * PRECISION) / (poolBalance > 0 ? poolBalance : 1) : PRECISION;
 
         // X_τOut = poolBalance * depletionRatio (increases as pool depletes)
         uint256 virtualConstant = (poolBalance * depletionRatio) / PRECISION;
@@ -135,12 +132,11 @@ library UAMMMath {
      * @param targetBalance Target balance (TB)
      * @return amountIn The required input amount
      */
-    function calculateInput(
-        uint256 amountOut,
-        uint256 exchangeRate,
-        uint256 poolBalance,
-        uint256 targetBalance
-    ) internal pure returns (uint256 amountIn) {
+    function calculateInput(uint256 amountOut, uint256 exchangeRate, uint256 poolBalance, uint256 targetBalance)
+        internal
+        pure
+        returns (uint256 amountIn)
+    {
         if (amountOut == 0) return 0;
         if (amountOut >= poolBalance) revert("Output exceeds pool");
 
@@ -155,12 +151,8 @@ library UAMMMath {
                 // Crosses target - need to split calculation
                 uint256 inputForAbove = (aboveTargetSpace * PRECISION) / exchangeRate;
                 uint256 outputNeededBelow = amountOut - aboveTargetSpace;
-                uint256 inputForBelow = _calculateSlippedInput(
-                    outputNeededBelow,
-                    exchangeRate,
-                    targetBalance,
-                    targetBalance
-                );
+                uint256 inputForBelow =
+                    _calculateSlippedInput(outputNeededBelow, exchangeRate, targetBalance, targetBalance);
                 amountIn = inputForAbove + inputForBelow;
             }
         }
@@ -176,18 +168,16 @@ library UAMMMath {
      *      Solving for fairIn: fairIn = out * X / (R - out)
      *      Then: amountIn = fairIn / exchangeRate
      */
-    function _calculateSlippedInput(
-        uint256 amountOut,
-        uint256 exchangeRate,
-        uint256 poolBalance,
-        uint256 targetBalance
-    ) internal pure returns (uint256) {
+    function _calculateSlippedInput(uint256 amountOut, uint256 exchangeRate, uint256 poolBalance, uint256 targetBalance)
+        internal
+        pure
+        returns (uint256)
+    {
         if (amountOut == 0) return 0;
         if (amountOut >= poolBalance) revert("Output exceeds pool");
 
-        uint256 depletionRatio = targetBalance > 0
-            ? (targetBalance * PRECISION) / (poolBalance > 0 ? poolBalance : 1)
-            : PRECISION;
+        uint256 depletionRatio =
+            targetBalance > 0 ? (targetBalance * PRECISION) / (poolBalance > 0 ? poolBalance : 1) : PRECISION;
 
         uint256 virtualConstant = (poolBalance * depletionRatio) / PRECISION;
         if (virtualConstant == 0) virtualConstant = poolBalance;
@@ -211,11 +201,11 @@ library UAMMMath {
      * @param exchangeRate The fair exchange rate
      * @return slippage The slippage as a percentage (PRECISION = 100%)
      */
-    function calculateSlippage(
-        uint256 amountIn,
-        uint256 amountOut,
-        uint256 exchangeRate
-    ) internal pure returns (uint256 slippage) {
+    function calculateSlippage(uint256 amountIn, uint256 amountOut, uint256 exchangeRate)
+        internal
+        pure
+        returns (uint256 slippage)
+    {
         uint256 fairOutput = (exchangeRate * amountIn) / PRECISION;
         if (fairOutput == 0) return 0;
 
@@ -232,10 +222,7 @@ library UAMMMath {
      * @param poolBalance Current pool balance
      * @return True if the trade is valid (output < pool balance)
      */
-    function isOutputBounded(
-        uint256 amountOut,
-        uint256 poolBalance
-    ) internal pure returns (bool) {
+    function isOutputBounded(uint256 amountOut, uint256 poolBalance) internal pure returns (bool) {
         return amountOut < poolBalance;
     }
 
@@ -246,11 +233,11 @@ library UAMMMath {
      * @param poolBalance Pool balance before trade
      * @return impact Price impact as percentage (PRECISION = 100%)
      */
-    function calculatePriceImpact(
-        uint256 amountIn,
-        uint256 amountOut,
-        uint256 poolBalance
-    ) internal pure returns (uint256 impact) {
+    function calculatePriceImpact(uint256 amountIn, uint256 amountOut, uint256 poolBalance)
+        internal
+        pure
+        returns (uint256 impact)
+    {
         if (poolBalance == 0) return PRECISION;
 
         // Impact based on pool depletion
@@ -264,10 +251,7 @@ library UAMMMath {
      * @return netAmount Amount after fee
      * @return fee The fee amount
      */
-    function applyFee(
-        uint256 amount,
-        uint256 feeBps
-    ) internal pure returns (uint256 netAmount, uint256 fee) {
+    function applyFee(uint256 amount, uint256 feeBps) internal pure returns (uint256 netAmount, uint256 fee) {
         fee = (amount * feeBps) / 10000;
         netAmount = amount - fee;
     }

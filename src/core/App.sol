@@ -23,8 +23,8 @@ contract App is IERC7527App, ERC721Enumerable {
 
     /// @notice Position data for each token
     struct Position {
-        uint256 amount;        // Base currency amount
-        uint256 mintPrice;     // Price at mint time
+        uint256 amount; // Base currency amount
+        uint256 mintPrice; // Price at mint time
         uint256 mintTimestamp; // When minted
     }
 
@@ -48,10 +48,7 @@ contract App is IERC7527App, ERC721Enumerable {
      * @param name_ NFT collection name
      * @param symbol_ NFT collection symbol
      */
-    constructor(
-        string memory name_,
-        string memory symbol_
-    ) ERC721(name_, symbol_) {
+    constructor(string memory name_, string memory symbol_) ERC721(name_, symbol_) {
         _nextTokenId = 1;
     }
 
@@ -70,16 +67,12 @@ contract App is IERC7527App, ERC721Enumerable {
      */
     function mint(address to, bytes calldata data) external override onlyAgency returns (uint256 tokenId) {
         // Decode position data
-        (uint256 amount, uint256 mintPrice, ) = abi.decode(data, (uint256, uint256, bytes));
+        (uint256 amount, uint256 mintPrice,) = abi.decode(data, (uint256, uint256, bytes));
 
         tokenId = _nextTokenId++;
 
         // Store position data
-        positions[tokenId] = Position({
-            amount: amount,
-            mintPrice: mintPrice,
-            mintTimestamp: block.timestamp
-        });
+        positions[tokenId] = Position({amount: amount, mintPrice: mintPrice, mintTimestamp: block.timestamp});
 
         // Mint the NFT
         _safeMint(to, tokenId);
@@ -90,7 +83,14 @@ contract App is IERC7527App, ERC721Enumerable {
     /**
      * @inheritdoc IERC7527App
      */
-    function burn(uint256 tokenId, bytes calldata /* data */) external override onlyAgency {
+    function burn(
+        uint256 tokenId,
+        bytes calldata /* data */
+    )
+        external
+        override
+        onlyAgency
+    {
         require(_ownerOf(tokenId) != address(0), "Token does not exist");
 
         uint256 amount = positions[tokenId].amount;
@@ -114,11 +114,12 @@ contract App is IERC7527App, ERC721Enumerable {
     /**
      * @inheritdoc IERC7527App
      */
-    function getPosition(uint256 tokenId) external view override returns (
-        uint256 amount,
-        uint256 mintPrice,
-        uint256 mintTimestamp
-    ) {
+    function getPosition(uint256 tokenId)
+        external
+        view
+        override
+        returns (uint256 amount, uint256 mintPrice, uint256 mintTimestamp)
+    {
         Position memory pos = positions[tokenId];
         return (pos.amount, pos.mintPrice, pos.mintTimestamp);
     }
@@ -162,12 +163,7 @@ contract App is IERC7527App, ERC721Enumerable {
             )
         );
 
-        return string(
-            abi.encodePacked(
-                "data:application/json;base64,",
-                Base64.encode(bytes(json))
-            )
-        );
+        return string(abi.encodePacked("data:application/json;base64,", Base64.encode(bytes(json))));
     }
 
     /**
@@ -180,24 +176,24 @@ contract App is IERC7527App, ERC721Enumerable {
                 '<defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">',
                 '<stop offset="0%" style="stop-color:#1a1a2e;stop-opacity:1" />',
                 '<stop offset="100%" style="stop-color:#16213e;stop-opacity:1" />',
-                '</linearGradient></defs>',
+                "</linearGradient></defs>",
                 '<rect width="400" height="400" fill="url(#grad)" rx="20"/>',
                 '<text x="200" y="60" text-anchor="middle" fill="#00d4ff" font-size="24" font-family="monospace">UAMM Position</text>',
                 '<text x="200" y="100" text-anchor="middle" fill="#ffffff" font-size="32" font-family="monospace">#',
                 tokenId.toString(),
-                '</text>',
+                "</text>",
                 '<rect x="40" y="140" width="320" height="2" fill="#00d4ff" opacity="0.5"/>',
                 '<text x="60" y="190" fill="#888888" font-size="14" font-family="monospace">Amount</text>',
                 '<text x="340" y="190" text-anchor="end" fill="#ffffff" font-size="18" font-family="monospace">',
                 _formatAmount(pos.amount),
-                '</text>',
+                "</text>",
                 '<text x="60" y="240" fill="#888888" font-size="14" font-family="monospace">Entry Price</text>',
                 '<text x="340" y="240" text-anchor="end" fill="#ffffff" font-size="18" font-family="monospace">',
                 _formatAmount(pos.mintPrice),
-                '</text>',
+                "</text>",
                 '<rect x="40" y="300" width="320" height="60" fill="#0f3460" rx="10"/>',
                 '<text x="200" y="340" text-anchor="middle" fill="#00d4ff" font-size="16" font-family="monospace">Price Oracle AMM</text>',
-                '</svg>'
+                "</svg>"
             )
         );
     }
@@ -216,13 +212,7 @@ contract App is IERC7527App, ERC721Enumerable {
             return whole.toString();
         }
 
-        return string(
-            abi.encodePacked(
-                whole.toString(),
-                ".",
-                _padLeft(fraction.toString(), 4)
-            )
-        );
+        return string(abi.encodePacked(whole.toString(), ".", _padLeft(fraction.toString(), 4)));
     }
 
     /**
@@ -248,12 +238,7 @@ contract App is IERC7527App, ERC721Enumerable {
     /**
      * @notice Check interface support
      */
-    function supportsInterface(bytes4 interfaceId)
-        public
-        view
-        override(ERC721Enumerable, IERC165)
-        returns (bool)
-    {
+    function supportsInterface(bytes4 interfaceId) public view override(ERC721Enumerable, IERC165) returns (bool) {
         return super.supportsInterface(interfaceId);
     }
 }

@@ -36,11 +36,7 @@ contract Factory is IERC7527Factory, Ownable {
      * @param _defaultProtocolFee Default protocol fee in basis points
      * @param initialOwner Owner address
      */
-    constructor(
-        address _feeRecipient,
-        uint256 _defaultProtocolFee,
-        address initialOwner
-    ) Ownable(initialOwner) {
+    constructor(address _feeRecipient, uint256 _defaultProtocolFee, address initialOwner) Ownable(initialOwner) {
         require(_feeRecipient != address(0), "Invalid fee recipient");
         require(_defaultProtocolFee <= 1000, "Fee too high"); // Max 10%
 
@@ -78,21 +74,11 @@ contract Factory is IERC7527Factory, Ownable {
         newApp.initialize(agency);
 
         // Store pool info
-        pools.push(Pool({
-            agency: agency,
-            app: app
-        }));
+        pools.push(Pool({agency: agency, app: app}));
 
         isValidAgency[agency] = true;
 
-        emit PoolCreated(
-            agency,
-            app,
-            params.baseCurrency,
-            params.priceOracle,
-            params.name,
-            params.symbol
-        );
+        emit PoolCreated(agency, app, params.baseCurrency, params.priceOracle, params.name, params.symbol);
     }
 
     /**

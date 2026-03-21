@@ -49,12 +49,10 @@ interface IUniswapInterop {
      * @param deadline Transaction deadline
      * @return amounts Array of amounts [amountIn, amountOut]
      */
-    function swapExactETHForTokens(
-        uint256 amountOutMin,
-        address[] calldata path,
-        address to,
-        uint256 deadline
-    ) external payable returns (uint256[] memory amounts);
+    function swapExactETHForTokens(uint256 amountOutMin, address[] calldata path, address to, uint256 deadline)
+        external
+        payable
+        returns (uint256[] memory amounts);
 
     /**
      * @notice Swap exact tokens for ETH
@@ -79,10 +77,7 @@ interface IUniswapInterop {
      * @param path Array of token addresses
      * @return amounts Array of amounts along the path
      */
-    function getAmountsOut(uint256 amountIn, address[] calldata path)
-        external
-        view
-        returns (uint256[] memory amounts);
+    function getAmountsOut(uint256 amountIn, address[] calldata path) external view returns (uint256[] memory amounts);
 
     /**
      * @notice Get the input amount for a desired output
@@ -90,10 +85,7 @@ interface IUniswapInterop {
      * @param path Array of token addresses
      * @return amounts Array of amounts along the path
      */
-    function getAmountsIn(uint256 amountOut, address[] calldata path)
-        external
-        view
-        returns (uint256[] memory amounts);
+    function getAmountsIn(uint256 amountOut, address[] calldata path) external view returns (uint256[] memory amounts);
 }
 
 /**
