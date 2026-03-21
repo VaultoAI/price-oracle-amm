@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UAMM Price Oracle | Quantitative Analysis</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a24;
+            --border: #2a2a3a;
+            --text-primary: #e8e8ec;
+            --text-secondary: #8888a0;
+            --text-muted: #555566;
+            --accent: #4a9eff;
+            --positive: #22c55e;
+            --negative: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            height: 100vh;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .header-left { display: flex; align-items: baseline; gap: 16px; }
+        h1 { font-size: 11px; font-weight: 500; letter-spacing: 0.5px; color: var(--text-muted); text-transform: uppercase; }
+        .subtitle { font-size: 18px; font-weight: 300; color: var(--text-primary); }
+        .timestamp { font-size: 10px; color: var(--text-muted); }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 16px;
+            flex: 1;
+            padding-top: 12px;
+            min-height: 0;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        .panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .panel-header {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 4px;
+        }
+
+        .controls-panel .panel-header {
+            font-size: 12px;
+            margin-bottom: 14px;
+        }
+
+        .param-group { margin-bottom: 12px; }
+        .param-label { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .param-name { font-size: 13px; color: var(--text-secondary); }
+        .param-value { font-size: 15px; color: var(--accent); font-weight: 600; }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid var(--bg-primary);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .metric {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 12px;
+        }
+
+        .metric-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-value { font-size: 20px; font-weight: 600; margin-top: 4px; }
+        .metric-value.positive { color: var(--positive); }
+        .metric-value.negative { color: var(--negative); }
+        .metric-value.warning { color: var(--warning); }
+        .metric-value.accent { color: var(--accent); }
+
+        .formula-box {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 14px;
+            text-align: center;
+            margin-top: 14px;
+        }
+
+        .state-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .state-indicator.above { background: rgba(34, 197, 94, 0.15); color: var(--positive); border: 1px solid rgba(34, 197, 94, 0.3); }
+        .state-indicator.below { background: rgba(239, 68, 68, 0.15); color: var(--negative); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .state-indicator.crossing { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        .case-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 14px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            border-left: 3px solid var(--accent);
+            line-height: 1.5;
+        }
+
+        .chart-container {
+            flex: 1;
+            min-height: 0;
+        }
+
+        footer {
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            font-size: 9px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            flex-shrink: 0;
+            margin-top: 12px;
+        }
+
+        .katex { font-size: 1.3em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h1>Price Oracle AMM</h1>
+                <span class="subtitle">UAMM Slippage Model</span>
+            </div>
+            <span class="timestamp" id="timestamp"></span>
+        </header>
+
+        <div class="main-grid">
+            <div class="panel controls-panel">
+                <div class="panel-header">Parameters</div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span class="param-name">Pool Balance (R)</span>
+                        <span class="param-value" id="poolBalanceValue">500</span>
+                    </div>
+                    <input type="range" id="poolBalance" min="10" max="1000" value="500">
+                </div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span class="param-name">Target Balance (TB)</span>
+                        <span class="param-value" id="targetBalanceValue">500</span>
+                    </div>
+                    <input type="range" id="targetBalance" min="100" max="1000" value="500">
+                </div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span class="param-name">Exchange Rate (ρ)</span>
+                        <span class="param-value" id="exchangeRateValue">1.00</span>
+                    </div>
+                    <input type="range" id="exchangeRate" min="50" max="200" value="100">
+                </div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span class="param-name">Trade Size</span>
+                        <span class="param-value" id="tradeSizeValue">100</span>
+                    </div>
+                    <input type="range" id="tradeSize" min="1" max="500" value="100">
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-label">Output</div>
+                        <div class="metric-value accent" id="outputValue">100.00</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Slippage</div>
+                        <div class="metric-value" id="slippageValue">0.00%</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Eff. Rate</div>
+                        <div class="metric-value accent" id="effectiveRate">1.0000</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">State</div>
+                        <div id="poolState"></div>
+                    </div>
+                </div>
+
+                <div class="formula-box">
+                    <div id="slippageFormula"></div>
+                </div>
+
+                <div class="case-desc" id="caseDescription">
+                    Pool at target. Fair price execution.
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="panel">
+                    <div class="panel-header">Slippage Curve</div>
+                    <div class="chart-container" id="slippageChart"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">Output vs Input</div>
+                    <div class="chart-container" id="outputChart"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">Pool Dynamics</div>
+                    <div class="chart-container" id="balanceChart"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">Effective Price</div>
+                    <div class="chart-container" id="priceChart"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <span>UAMM v1.0 | ERC-7527</span>
+            <span>Uniswap V4 Hooks</span>
+        </footer>
+    </div>
+
+    <script>
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('timestamp').textContent = now.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+        }
+        updateTimestamp();
+        setInterval(updateTimestamp, 1000);
+
+        katex.render("USX = \\frac{R}{X + \\rho \\cdot \\Delta}", document.getElementById('slippageFormula'));
+
+        const chartLayout = {
+            paper_bgcolor: '#12121a',
+            plot_bgcolor: '#12121a',
+            font: { family: 'SF Mono, monospace', color: '#8888a0', size: 9 },
+            margin: { t: 10, r: 10, b: 30, l: 40 },
+            xaxis: { gridcolor: '#2a2a3a', zerolinecolor: '#2a2a3a', tickfont: { size: 8 } },
+            yaxis: { gridcolor: '#2a2a3a', zerolinecolor: '#2a2a3a', tickfont: { size: 8 } },
+            showlegend: false
+        };
+
+        const chartConfig = { displayModeBar: false, responsive: true };
+
+        function calculateOutput(amountIn, exchangeRate, poolBalance, targetBalance) {
+            if (amountIn === 0 || poolBalance === 0) return 0;
+            const fairOutput = amountIn * exchangeRate;
+            if (poolBalance >= targetBalance) return Math.min(fairOutput, poolBalance * 0.99);
+            const k = 2, virtualReserve = targetBalance * k;
+            const newPoolBalance = poolBalance + fairOutput;
+            if (newPoolBalance > targetBalance) {
+                const fairPortion = targetBalance - poolBalance;
+                const slippedPortion = fairOutput - fairPortion;
+                const slippedOutput = (poolBalance * slippedPortion) / (virtualReserve + slippedPortion);
+                return Math.min(fairPortion + slippedOutput, poolBalance * 0.99);
+            }
+            return Math.min((poolBalance * fairOutput) / (virtualReserve + fairOutput), poolBalance * 0.99);
+        }
+
+        function calculateSlippage(amountIn, exchangeRate, poolBalance, targetBalance) {
+            const fairOutput = amountIn * exchangeRate;
+            const actualOutput = calculateOutput(amountIn, exchangeRate, poolBalance, targetBalance);
+            return fairOutput === 0 ? 0 : ((fairOutput - actualOutput) / fairOutput) * 100;
+        }
+
+        function getPoolState(poolBalance, targetBalance, tradeSize, exchangeRate) {
+            const fairOutput = tradeSize * exchangeRate;
+            if (poolBalance >= targetBalance) return { state: 'above', label: 'Above' };
+            if (poolBalance + fairOutput > targetBalance) return { state: 'crossing', label: 'Cross' };
+            return { state: 'below', label: 'Below' };
+        }
+
+        function update() {
+            const poolBalance = parseFloat(document.getElementById('poolBalance').value);
+            const targetBalance = parseFloat(document.getElementById('targetBalance').value);
+            const exchangeRate = parseFloat(document.getElementById('exchangeRate').value) / 100;
+            const tradeSize = parseFloat(document.getElementById('tradeSize').value);
+
+            document.getElementById('poolBalanceValue').textContent = poolBalance.toFixed(0);
+            document.getElementById('targetBalanceValue').textContent = targetBalance.toFixed(0);
+            document.getElementById('exchangeRateValue').textContent = exchangeRate.toFixed(2);
+            document.getElementById('tradeSizeValue').textContent = tradeSize.toFixed(0);
+
+            const output = calculateOutput(tradeSize, exchangeRate, poolBalance, targetBalance);
+            const slippage = calculateSlippage(tradeSize, exchangeRate, poolBalance, targetBalance);
+            const effectiveRate = tradeSize > 0 ? output / tradeSize : exchangeRate;
+            const state = getPoolState(poolBalance, targetBalance, tradeSize, exchangeRate);
+
+            document.getElementById('outputValue').textContent = output.toFixed(2);
+            const slippageEl = document.getElementById('slippageValue');
+            slippageEl.textContent = slippage.toFixed(2) + '%';
+            slippageEl.className = 'metric-value ' + (slippage > 5 ? 'negative' : slippage > 1 ? 'warning' : 'positive');
+            document.getElementById('effectiveRate').textContent = effectiveRate.toFixed(4);
+            document.getElementById('poolState').innerHTML = `<span class="state-indicator ${state.state}"><span class="dot"></span>${state.label}</span>`;
+
+            const desc = { above: 'R ≥ TB: Fair price, no slippage.', crossing: 'Trade crosses TB: partial slippage.', below: 'R < TB: Full slippage curve.' };
+            document.getElementById('caseDescription').textContent = desc[state.state];
+
+            const balanceRange = [], slippageData = [];
+            for (let b = 10; b <= 1000; b += 10) { balanceRange.push(b); slippageData.push(calculateSlippage(tradeSize, exchangeRate, b, targetBalance)); }
+
+            Plotly.react('slippageChart', [{
+                x: balanceRange, y: slippageData, type: 'scatter', mode: 'lines',
+                line: { color: '#4a9eff', width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(74,158,255,0.1)'
+            }, {
+                x: [poolBalance], y: [slippage], type: 'scatter', mode: 'markers',
+                marker: { color: '#ef4444', size: 8 }
+            }, {
+                x: [targetBalance, targetBalance], y: [0, Math.max(...slippageData)], type: 'scatter', mode: 'lines',
+                line: { color: '#22c55e', width: 1, dash: 'dash' }
+            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Pool Balance', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Slippage %', font: { size: 9 } } } }, chartConfig);
+
+            const inputRange = [], outputData = [], fairData = [];
+            for (let i = 1; i <= 500; i += 5) { inputRange.push(i); outputData.push(calculateOutput(i, exchangeRate, poolBalance, targetBalance)); fairData.push(i * exchangeRate); }
+
+            Plotly.react('outputChart', [{
+                x: inputRange, y: fairData, type: 'scatter', mode: 'lines', line: { color: '#555566', width: 1, dash: 'dot' }
+            }, {
+                x: inputRange, y: outputData, type: 'scatter', mode: 'lines', line: { color: '#4a9eff', width: 2 }
+            }, {
+                x: [tradeSize], y: [output], type: 'scatter', mode: 'markers', marker: { color: '#ef4444', size: 8 }
+            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Input', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Output', font: { size: 9 } } } }, chartConfig);
+
+            const tradeRange = [], balanceAfter = [], targetLine = [];
+            for (let t = 0; t <= 500; t += 5) { tradeRange.push(t); balanceAfter.push(poolBalance - calculateOutput(t, exchangeRate, poolBalance, targetBalance)); targetLine.push(targetBalance); }
+
+            Plotly.react('balanceChart', [{
+                x: tradeRange, y: targetLine, type: 'scatter', mode: 'lines', line: { color: '#22c55e', width: 1, dash: 'dash' }
+            }, {
+                x: tradeRange, y: balanceAfter, type: 'scatter', mode: 'lines', line: { color: '#4a9eff', width: 2 }, fill: 'tonexty', fillcolor: 'rgba(74,158,255,0.1)'
+            }, {
+                x: [tradeSize], y: [poolBalance - output], type: 'scatter', mode: 'markers', marker: { color: '#ef4444', size: 8 }
+            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Trade Size', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Balance', font: { size: 9 } } } }, chartConfig);
+
+            // Effective price chart
+            const priceData = [];
+            for (let i = 1; i <= 500; i += 5) {
+                const out = calculateOutput(i, exchangeRate, poolBalance, targetBalance);
+                priceData.push(i > 0 ? out / i : exchangeRate);
+            }
+
+            Plotly.react('priceChart', [{
+                x: inputRange, y: inputRange.map(() => exchangeRate), type: 'scatter', mode: 'lines', line: { color: '#22c55e', width: 1, dash: 'dash' }
+            }, {
+                x: inputRange, y: priceData, type: 'scatter', mode: 'lines', line: { color: '#4a9eff', width: 2 }
+            }, {
+                x: [tradeSize], y: [effectiveRate], type: 'scatter', mode: 'markers', marker: { color: '#ef4444', size: 8 }
+            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Trade Size', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Eff. Rate', font: { size: 9 } } } }, chartConfig);
+        }
+
+        document.querySelectorAll('input[type="range"]').forEach(input => input.addEventListener('input', update));
+        update();
+    </script>
+</body>
+</html>
