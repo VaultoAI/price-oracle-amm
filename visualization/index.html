@@ -221,7 +221,7 @@
 
                 <div class="param-group">
                     <div class="param-label">
-                        <span class="param-name">Pool Balance (R)</span>
+                        <span class="param-name">Reserve (Output Token)</span>
                         <span class="param-value" id="poolBalanceValue">500</span>
                     </div>
                     <input type="range" id="poolBalance" min="10" max="1000" value="500">
@@ -229,7 +229,7 @@
 
                 <div class="param-group">
                     <div class="param-label">
-                        <span class="param-name">Target Balance (TB)</span>
+                        <span class="param-name">Target Reserve</span>
                         <span class="param-value" id="targetBalanceValue">500</span>
                     </div>
                     <input type="range" id="targetBalance" min="100" max="1000" value="500">
@@ -237,7 +237,7 @@
 
                 <div class="param-group">
                     <div class="param-label">
-                        <span class="param-name">Exchange Rate (ρ)</span>
+                        <span class="param-name">Oracle Price (Out/In)</span>
                         <span class="param-value" id="exchangeRateValue">1.00</span>
                     </div>
                     <input type="range" id="exchangeRate" min="50" max="200" value="100">
@@ -245,7 +245,7 @@
 
                 <div class="param-group">
                     <div class="param-label">
-                        <span class="param-name">Trade Size</span>
+                        <span class="param-name">Swap Input</span>
                         <span class="param-value" id="tradeSizeValue">100</span>
                     </div>
                     <input type="range" id="tradeSize" min="1" max="500" value="100">
@@ -253,7 +253,7 @@
 
                 <div class="metrics-grid">
                     <div class="metric">
-                        <div class="metric-label">Output</div>
+                        <div class="metric-label">Swap Output</div>
                         <div class="metric-value accent" id="outputValue">100.00</div>
                     </div>
                     <div class="metric">
@@ -261,7 +261,7 @@
                         <div class="metric-value" id="slippageValue">0.00%</div>
                     </div>
                     <div class="metric">
-                        <div class="metric-label">Eff. Rate</div>
+                        <div class="metric-label">Exec. Price</div>
                         <div class="metric-value accent" id="effectiveRate">1.0000</div>
                     </div>
                     <div class="metric">
@@ -381,7 +381,7 @@
             document.getElementById('effectiveRate').textContent = effectiveRate.toFixed(4);
             document.getElementById('poolState').innerHTML = `<span class="state-indicator ${state.state}"><span class="dot"></span>${state.label}</span>`;
 
-            const desc = { above: 'R ≥ TB: Fair price, no slippage.', crossing: 'Trade crosses TB: partial slippage.', below: 'R < TB: Full slippage curve.' };
+            const desc = { above: 'Reserve ≥ Target: Oracle price execution, no slippage.', crossing: 'Swap crosses target: partial slippage applied.', below: 'Reserve < Target: Full slippage curve active.' };
             document.getElementById('caseDescription').textContent = desc[state.state];
 
             const balanceRange = [], slippageData = [];
@@ -396,7 +396,7 @@
             }, {
                 x: [targetBalance, targetBalance], y: [0, Math.max(...slippageData)], type: 'scatter', mode: 'lines',
                 line: { color: '#22c55e', width: 1, dash: 'dash' }
-            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Pool Balance', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Slippage %', font: { size: 9 } } } }, chartConfig);
+            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Reserve', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Slippage %', font: { size: 9 } } } }, chartConfig);
 
             const inputRange = [], outputData = [], fairData = [];
             for (let i = 1; i <= 500; i += 5) { inputRange.push(i); outputData.push(calculateOutput(i, exchangeRate, poolBalance, targetBalance)); fairData.push(i * exchangeRate); }
@@ -407,7 +407,7 @@
                 x: inputRange, y: outputData, type: 'scatter', mode: 'lines', line: { color: '#4a9eff', width: 2 }
             }, {
                 x: [tradeSize], y: [output], type: 'scatter', mode: 'markers', marker: { color: '#ef4444', size: 8 }
-            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Input', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Output', font: { size: 9 } } } }, chartConfig);
+            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Swap Input', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Swap Output', font: { size: 9 } } } }, chartConfig);
 
             const tradeRange = [], balanceAfter = [], targetLine = [];
             for (let t = 0; t <= 500; t += 5) { tradeRange.push(t); balanceAfter.push(poolBalance - calculateOutput(t, exchangeRate, poolBalance, targetBalance)); targetLine.push(targetBalance); }
@@ -418,22 +418,34 @@
                 x: tradeRange, y: balanceAfter, type: 'scatter', mode: 'lines', line: { color: '#4a9eff', width: 2 }, fill: 'tonexty', fillcolor: 'rgba(74,158,255,0.1)'
             }, {
                 x: [tradeSize], y: [poolBalance - output], type: 'scatter', mode: 'markers', marker: { color: '#ef4444', size: 8 }
-            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Trade Size', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Balance', font: { size: 9 } } } }, chartConfig);
+            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Swap Input', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Reserve', font: { size: 9 } } } }, chartConfig);
 
-            // Effective price chart
-            const priceData = [];
+            // Effective price chart - with proper Y-axis scaling for exchange rate < 1
+            const priceData = [], oracleLine = [];
             for (let i = 1; i <= 500; i += 5) {
                 const out = calculateOutput(i, exchangeRate, poolBalance, targetBalance);
-                priceData.push(i > 0 ? out / i : exchangeRate);
+                priceData.push(out / i);
+                oracleLine.push(exchangeRate);
             }
 
+            // Calculate Y-axis range to ensure both lines are visible
+            const minPrice = Math.min(...priceData, exchangeRate) * 0.9;
+            const maxPrice = Math.max(...priceData, exchangeRate) * 1.1;
+
             Plotly.react('priceChart', [{
-                x: inputRange, y: inputRange.map(() => exchangeRate), type: 'scatter', mode: 'lines', line: { color: '#22c55e', width: 1, dash: 'dash' }
+                x: inputRange, y: oracleLine, type: 'scatter', mode: 'lines',
+                line: { color: '#22c55e', width: 1, dash: 'dash' }, name: 'Oracle'
             }, {
-                x: inputRange, y: priceData, type: 'scatter', mode: 'lines', line: { color: '#4a9eff', width: 2 }
+                x: inputRange, y: priceData, type: 'scatter', mode: 'lines',
+                line: { color: '#4a9eff', width: 2 }, name: 'Executed'
             }, {
-                x: [tradeSize], y: [effectiveRate], type: 'scatter', mode: 'markers', marker: { color: '#ef4444', size: 8 }
-            }], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: { text: 'Trade Size', font: { size: 9 } } }, yaxis: { ...chartLayout.yaxis, title: { text: 'Eff. Rate', font: { size: 9 } } } }, chartConfig);
+                x: [tradeSize], y: [effectiveRate], type: 'scatter', mode: 'markers',
+                marker: { color: '#ef4444', size: 8 }
+            }], {
+                ...chartLayout,
+                xaxis: { ...chartLayout.xaxis, title: { text: 'Swap Input', font: { size: 9 } } },
+                yaxis: { ...chartLayout.yaxis, title: { text: 'Price (Out/In)', font: { size: 9 } }, range: [minPrice, maxPrice] }
+            }, chartConfig);
         }
 
         document.querySelectorAll('input[type="range"]').forEach(input => input.addEventListener('input', update));
